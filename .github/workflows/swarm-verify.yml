@@ -1,0 +1,100 @@
+name: swarm-verify
+# Proposed pilot gate. Required status and independent review must be configured by administrator.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: serg1210/swarm
+          ref: 50122431b1738222b77cf0831bd5f137b90f7fcd
+          path: verifier
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Expose actual Rust toolchain binaries to scrubbed verifier environment
+        shell: bash
+        run: |
+          toolchain_bin="$(dirname "$(rustup which cargo)")"
+          test -x "$toolchain_bin/cargo"
+          test -x "$toolchain_bin/rustc"
+          printf '%s\n' "$toolchain_bin" >> "$GITHUB_PATH"
+      - name: Lint candidate contracts
+        working-directory: candidate
+        run: node ../verifier/bin/swarm.mjs lint
+      - name: Verify exact candidate with pinned verifier and base policy
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = "$HEAD_SHA"
+          # Pilot policy: no ordinary PR may change receipts, even if verifier classifies by title.
+          git -C candidate cat-file -e "$BASE_SHA^{commit}"
+          receipt_changes="$(git -C candidate diff --name-only "$BASE_SHA"...HEAD -- .swarm/receipts)"
+          if test -n "$receipt_changes"; then
+            case "$PR_TITLE" in '[swarm] '*) ;; *) echo 'Receipt change requires signed Swarm submission classification'; exit 1;; esac
+          fi
+          node verifier/bin/swarm.mjs ci --cwd candidate --base "$BASE_SHA" --title "$PR_TITLE" --registry off --unsafe-no-sandbox
+      - name: Verify main starter/accepted checkout
+        if: github.event_name == 'push'
+        working-directory: candidate
+        run: node ../verifier/bin/swarm.mjs verify --unsafe-no-sandbox
+
+      - name: Check out exact prospective merge tree
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: integrated
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check merge tree parent binding
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          test "$(git -C integrated rev-parse HEAD^1)" = "$BASE_SHA"
+          test "$(git -C integrated rev-parse HEAD^2)" = "$HEAD_SHA"
+      - name: Rerun accepted protected module tests in exact tested tree
+        env:
+          PRODUCT: ${{ github.event_name == 'pull_request' && 'integrated' || 'candidate' }}
+        shell: bash
+        run: |
+          node --input-type=module - "$PRODUCT" <<'JS' > "$RUNNER_TEMP/accepted-tasks"
+          import {readLedger} from './verifier/src/receipt.mjs';
+          const ledger=readLedger(process.argv[2]);
+          const tasks=new Set();
+          for (const r of ledger) {
+            if (!r.valid || r.kind!=='receipt' || r.project!=='rust-pilot' || !['lexer','parser','codegen','driver'].includes(r.task)) throw new Error('Unexpected or invalid receipt in pilot tree');
+            tasks.add(r.task);
+          }
+          for (const t of tasks) console.log(t);
+          JS
+          cd "$PRODUCT"
+          while IFS= read -r task; do
+            cargo test --locked --offline --test "${task}_contract"
+          done < "$RUNNER_TEMP/accepted-tasks"
+          if grep -qx driver "$RUNNER_TEMP/accepted-tasks"; then
+            cargo test --locked --offline
+          fi

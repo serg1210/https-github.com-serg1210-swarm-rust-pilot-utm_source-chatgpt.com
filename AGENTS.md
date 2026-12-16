@@ -1,0 +1,3 @@
+# Contributing to the Rust pilot
+
+Start with the [Swarm protocol](https://github.com/serg1210/swarm/blob/main/SWARM.md). Each task changes exactly its declared module. Read `src/syntax.rs` and the protected task contract before editing. Do not edit interfaces, configuration, protected tests, workflow, other agents' files or receipts. Report claim, progress, test failures, retries and release or signed submission using the actual Swarm CLI. Never treat manual PRs, local fixture merges or setup changes as accepted contribution credit.
