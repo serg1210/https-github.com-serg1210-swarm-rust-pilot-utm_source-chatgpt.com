@@ -1,0 +1,49 @@
+{
+  "name": "Mini-C Rust compiler",
+  "description": "Original scoped compiler pilot on GitHub",
+  "vision": "Compile a tiny C-like program to a native executable.",
+  "paths": [
+    "src/*.rs"
+  ],
+  "protect": [
+    "src/lib.rs",
+    "src/syntax.rs",
+    "Cargo.toml",
+    "Cargo.lock",
+    "tests/**",
+    ".github/**",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "verify": [
+    {
+      "name": "compile-all-targets",
+      "run": "cargo check --offline --all-targets",
+      "timeoutSec": 120
+    }
+  ],
+  "limits": {
+    "maxFilesChanged": 1,
+    "maxDiffLines": 260,
+    "claimsPerWorker": 1
+  },
+  "review": {
+    "quorum": 1
+  },
+  "replication": 1,
+  "claimTtlMinutes": 90,
+  "milestones": [
+    {
+      "id": "native-expressions",
+      "title": "Native integer expressions",
+      "benefit": "Compile C-like integer expressions to an executable.",
+      "tasks": [
+        "lexer",
+        "parser",
+        "codegen",
+        "driver"
+      ],
+      "stage": "vertical-slice"
+    }
+  ]
+}

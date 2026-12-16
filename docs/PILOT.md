@@ -1,0 +1,7 @@
+# Milestone 1 — pilot contract
+
+Four tasks; frozen interfaces; protected acceptance tests. Lexer, parser, codegen can be implemented and tested independently; driver only after acceptance of all three. Initial starter is red on all four protected suites by design; compile check must pass. Tests run on Linux x86-64 with Rust and cc; no external dependencies. No industrial-scale parity or cost claim.
+
+Owner setup must configure main to require exact-head `verify` status and independent review, prevent bypass/direct push, preserve merge commits; generic external signed-review gate remains tracked in upstream #391. The pilot workflow adds a local receipt-title fail-closed guard as interim protection for #389. It uses read-only disposable GitHub Actions runner (explicit unsafe-no-sandbox), not native sandbox. Require authentic distinct worker/reviewer identities, no manual receipt fabrication. Do not count setup or trial branches as credit.
+
+Protocol experiment: record issue → approved/published contract → actual claim → scope briefing → progress → tests/failure and retry or release → signed receipt PR → required checks → independent signed review → accepted merge → task closure and exactly one credit → dashboard. Test unauthorized paths, stale grant, receipt alteration, duplicate replay, and verify that protected tests are unchanged. Record all limitations in upstream #330. Do not relax controls to complete the experiment.

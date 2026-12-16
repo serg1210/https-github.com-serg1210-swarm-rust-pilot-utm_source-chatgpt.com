@@ -1,0 +1,46 @@
+name: Pilot baseline and contract lint
+on:
+  push:
+    branches: [setup/compiler-milestone-1]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile frozen starter and prove every acceptance suite is red
+        shell: bash
+        run: |
+          rustc --version
+          cargo check --offline --all-targets
+          for task in lexer parser codegen driver; do
+            if cargo test --offline --test "${task}_contract" > "$RUNNER_TEMP/$task.log" 2>&1; then
+              cat "$RUNNER_TEMP/$task.log"; echo "Unexpected passing baseline: $task"; exit 1
+            fi
+            cat "$RUNNER_TEMP/$task.log"
+            grep -q 'test result: FAILED' "$RUNNER_TEMP/$task.log"
+          done
+  contract-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pilot
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: serg1210/swarm
+          ref: 50122431b1738222b77cf0831bd5f137b90f7fcd
+          path: verifier
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check draft setup contracts using pinned Swarm CLI
+        working-directory: pilot
+        run: node ../verifier/bin/swarm.mjs lint
