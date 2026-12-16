@@ -6,7 +6,7 @@ scope: must
 sourceIssue: "https://github.com/serg1210/https-github.com-serg1210-swarm-rust-pilot-utm_source-chatgpt.com/issues/3"
 outcome: Expression AST links and runs as a native program
 paths: ["src/codegen.rs"]
-verify: ["cargo test --offline --test codegen_contract"]
+verify: ["cargo test --locked --offline --test codegen_contract"]
 ---
 ## Goal
 Source issue: https://github.com/serg1210/https-github.com-serg1210-swarm-rust-pilot-utm_source-chatgpt.com/issues/3
