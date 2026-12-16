@@ -3,6 +3,7 @@ title: Tokenize the integer-expression language
 size: M
 status: ready
 scope: must
+sourceIssue: "https://github.com/serg1210/https-github.com-serg1210-swarm-rust-pilot-utm_source-chatgpt.com/issues/4"
 outcome: Programs become a reliable token stream
 paths: ["src/lexer.rs"]
 verify: ["cargo test --offline --test lexer_contract"]

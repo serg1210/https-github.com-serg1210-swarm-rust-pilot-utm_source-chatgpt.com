@@ -3,6 +3,7 @@ title: Parse an integer-expression program
 size: M
 status: ready
 scope: must
+sourceIssue: "https://github.com/serg1210/https-github.com-serg1210-swarm-rust-pilot-utm_source-chatgpt.com/issues/2"
 outcome: Tokens become a precedence-correct syntax tree
 paths: ["src/parser.rs"]
 verify: ["cargo test --offline --test parser_contract"]

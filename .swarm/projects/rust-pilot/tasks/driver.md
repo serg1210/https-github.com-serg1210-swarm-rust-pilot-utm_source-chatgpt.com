@@ -3,6 +3,7 @@ title: Integrate source-to-assembly driver
 size: S
 status: ready
 scope: must
+sourceIssue: "https://github.com/serg1210/https-github.com-serg1210-swarm-rust-pilot-utm_source-chatgpt.com/issues/1"
 outcome: A valid C-like program compiles end to end
 paths: ["src/driver.rs"]
 verify: ["cargo test --offline --test driver_contract"]
